@@ -198,3 +198,23 @@ cards (the physical cards come from the config's `gpu` list / HIP_VISIBLE_DEVICE
 directions) deleted with their configs/scripts/logs/profiles; disk back to 402 GB free. GLM's dual
 stats above stand as the record; DeepSeek-V4.1-Flash-1214 **Maya-XS** on the same dual (GPU 0,1)
 is the next experiment (§10).
+
+## 10. DeepSeek-V4.1-Flash-1214 Maya-XS on dual (7800 XT + 9060 XT) (2026-12-18)
+
+Setup: `--model deepseek-1214-maya-xs --gpus 0,1 --download-model` — 278.1 GB (IQ1_S, 5 shards),
+~70 min download + ~25 min sha256/pack; engine compile cached (~2 min). DSpark calibration:
+**28.4 vs 22.0 tok/s (+29%), 83% acceptance** — drafter on.
+
+| Variant (bench, 2 rounds, 256K ctx) | Decode | Prompt 2K / 8K |
+|---|---|---|
+| Baseline (reserve 3072) | 31.2 (27.0–32.0) | 130 / 298 |
+| reserve 512 + `DS4_FLOW_COPY_DMA=1` | 28.0 (14.7–32.5) ❌ unstable | 132 / 298 |
+| **reserve 2048 + DMA ← kept** | **28.9 (27.5–31.8)** | **134 / 301** |
+
+- Unlike single 7900 XT (§5), reserve 512 does NOT help here — dual is VRAM-tight; 512 produced a
+  14.7 tok/s outlier round. **2048 is the sweet spot**: best prefill, stable decode.
+- Prefill is capped ~130/300 on this dual regardless of reserve (vs single 7900 XT's 215/529 on
+  Maya-S — the 20 GB card + single link win on prefill; dual wins nothing here for DeepSeek).
+- Config `maya-deepseek-1214-maya-xs-hip.json`: gpu [0,1], ctx 262144, `--reserve-mib 2048`,
+  `--tp 1`, `--dspark on`, env `{MAYA_VRAM_RESERVE_SETUP_MB: 2048, DS4_FLOW_COPY_DMA: 1}`.
+- Server verified live: `http://127.0.0.1:8080/v1`, model `deepseek-v4.1-flash-1214`, 256K ctx.
