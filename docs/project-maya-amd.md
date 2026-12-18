@@ -162,3 +162,39 @@ cd ~/src/project-maya && git checkout <tag>   # tags already fetched
 # re-apply §5 tuning to the new config (setup resets ctx to 262144)
 # re-bench (§4) to confirm no regression vs 31.4 / 215 / 529
 ```
+
+## 9. gfx1101 enabled + GLM-5.3-Flash dual run (2026-12-18)
+
+**gfx1101 (7800 XT) patch:** Maya detects GPUs via kernel KFD topology (`setup.py:amd_gpus` reads
+`gfx_target_version`), so `HSA_OVERRIDE_GFX_VERSION=11.0.0` cannot fool it. One-line local patch in
+`maya.py:114`: `HIP_ARCHS = ("gfx1100", "gfx1101", "gfx1201", "gfx1151")` — gfx1101 is ISA-compatible
+with gfx1100. `./maya.sh --backend hip --check --gpu 0` then passes for all three cards.
+
+**GLM-5.3-Flash Maya-M-Derisked on dual (7800 XT + 9060 XT, gfx1101+gfx1200):**
+`./maya.sh --backend hip --setup --model glm-maya-m-derisked --gpus 0,1 --yes --plain --no-start
+--port 8080 --download-model` (116 GB, ~30 min at 66 MB/s; engine compile ~15 min).
+Config `maya-maya-m-derisked-hip.json`: gpu [0,1], ctx 32768 (setup's choice for 16 GB cards),
+`--expert-cache auto`, `--kv-streaming on`, MTP drafter (setup-calibrated), expert profile on.
+
+| Variant (bench, 2 rounds) | Decode | Prompt 2K / 8K |
+|---|---|---|
+| Baseline (reserve 3072) | 17.0 (15.3–18.8) | 190 / 298 |
+| reserve 512 | 17.2 (14.6–19.0) | 191 / 300 (noise; reverted to 3072 — 512 leaves ~550 MiB headroom) |
+
+MTP drafting: 89% of drafts accepted. Live server verified (`http://127.0.0.1:8080/v1`, model
+`glm-5.3-flash`). GLM is the best dual-GPU model here so far — 4.5× Inkling's decode.
+
+**Inkling-2-Small dual (tried, then deleted):** fixed its crash loop with `IK2_ROOM1_MB=2048`
+(the engine reserves only 256 MiB on the peer GPU by default; prompt staging + cuBLAS workspace
+need more → `cuBLAS status 2` / cudaMalloc OOM). Also `IK2_KV=fp8`, `--cache-gb 10`,
+`IK2_VRAM_GB1` unset. Result: 3.8 tok/s (single 2.5). `IK2_CPU=1` is single-GPU-only in maya-ik2;
+drafting measured slower (3.52) — off. Ceiling is PCIe: 133.8 GiB experts vs 32 GiB VRAM, ~54% of
+picks fetched per token (~1.5 GiB/token). Model + config deleted 2026-12-18; disk back to 292 GB free.
+
+**maya-ik2 `--gpus` is a COUNT (1..8), not device ids** — configs must pass `--gpus 2` for two
+cards (the physical cards come from the config's `gpu` list / HIP_VISIBLE_DEVICES).
+
+**Cleanup (2026-12-18):** Inkling-2-Small (141 GB) and GLM Maya-M-Derisked (116 GB + refusal
+directions) deleted with their configs/scripts/logs/profiles; disk back to 402 GB free. GLM's dual
+stats above stand as the record; DeepSeek-V4.1-Flash-1214 **Maya-XS** on the same dual (GPU 0,1)
+is the next experiment (§10).
