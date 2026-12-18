@@ -1,7 +1,7 @@
 # Project Maya on AMD GPUs — full setup, tuning & rebuild guide
 
 Host: dual Xeon E5-2695 v4 (72 threads, 2 NUMA), 247 GiB DDR4, Ubuntu 26.04, kernel 7.0.0.
-Maya v1.2.21 at `~/src/project-maya` (upstream tag v1.2.22 exists; see §8).
+Maya v1.2.22 at `~/src/project-maya` (upgraded from 1.2.21; see §8).
 Model: DeepSeek-V4.1-Flash-1214 **Maya-S** (IQ2_XXS, 6×~47.5 GB GGUF ≈ 310 GB downloaded,
 ~149 GB packed weights: 40 layers × 384 routed experts @ ~2.06 bpw + DSpark drafter).
 Pack: `~/src/Maya-data/models/DeepSeek-V4.1-Flash-1214-Maya-GGUF/Maya-S/maya-ds4`.
@@ -144,11 +144,21 @@ kill $(pgrep -f 'server[.]py --engine') $(pgrep -f 'maya[.]py --plain')
 
 Disk: root at 88% (54 GB free) after the 310 GB download + pack — watch before adding packs.
 
-## 8. Upgrading Maya (e.g. to v1.2.22)
+## 8. Upgraded to v1.2.22 (2026-12-17)
+
+`git checkout v1.2.22` + single-GPU setup re-run (~7 min compile) + tuning re-applied (ctx 204800,
+reserve 512, DMA). Bench (2 rounds): **decode 31.4 (26.4–31.5), prompt 215 / 529** — no regression
+vs 1.2.21's 32.2 / 213 / 523 (within noise). Dual re-tested on 1.2.22: decode 28.7, prompt 157 / 435
+— still worse than single. **7800 XT (gfx1101) is still unsupported** in 1.2.22 (setup reports it
+explicitly; only gfx1100/gfx1201/gfx1151 supported, gfx1200/gfx1030/gfx1031 experimental).
+
+Note: the engine binary is the dual build (gfx1100+gfx1200); it runs the single-GPU config fine.
+
+To upgrade again the same way:
 
 ```bash
-cd ~/src/project-maya && git checkout v1.2.22        # tags already fetched
+cd ~/src/project-maya && git checkout <tag>   # tags already fetched
 # §2 env exported, then re-run the §3 single-GPU setup command (recompiles engine ~5 min)
 # re-apply §5 tuning to the new config (setup resets ctx to 262144)
-# re-bench (§4) to confirm no regression vs 32.2 / 213 / 523
+# re-bench (§4) to confirm no regression vs 31.4 / 215 / 529
 ```

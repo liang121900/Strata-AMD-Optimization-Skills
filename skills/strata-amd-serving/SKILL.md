@@ -38,4 +38,4 @@ Quick rules; full detail in `references/strata-general-optimization.md`, `refere
 - Biggest knob: `--reserve-mib` 3072→512 → prefill +80-105%, decode +13% (more experts fit in VRAM). 0 gains nothing more.
 - `DS4_FLOW_COPY_DMA=1`: small win here (~5%), kept.
 - Toolchain: `~/src/rocm-maya` (merged TheRock wheels + rocWMMA headers); export `ROCM_PATH`/`HIP_PATH`/`HIP_DEVICE_LIB_PATH`/`LD_LIBRARY_PATH` before any build or run (full recipe in `references/project-maya-amd.md`).
-- DSpark drafter on: +20% decode, 84-88% acceptance. Context 204800 in the config.
+- DSpark drafter on: +20% decode, 84-88% acceptance. Context 204800 in the config. Maya v1.2.22: single decode 31.4, prompt 215/529; dual and gfx1101 (7800 XT) still no.
