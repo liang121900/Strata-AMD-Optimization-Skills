@@ -69,6 +69,21 @@ Key findings:
    engine build supports it, not the supported-arch check.
 5. DSpark drafter calibrated by setup: +20% decode (25.2 vs 21.0 tok/s), 84-88% drafts accepted.
 
+### Dual-GPU tuning attempts (all worse than single; each a full --bench, 2 rounds)
+
+| dual variant | decode | prompt 2K / 8K |
+|---|---|---|
+| plain split, reserve 512 | engine died on first prompt (VRAM too tight) | |
+| plain split, reserve 2048 | 28.6 | 156 / 434 |
+| + `DS4_CHUNK_AUTO=1`, `DS4_CHUNK_GFX11=0`, `DS4_YOCO_FLOW=1`, `MAYA_DS4_DSPARK_CUM=0.35` | 28.1 | 146 / 337 (worse) |
+| same minus YOCO, GFX11 chunk 4096 | 28.6 | 145 / 337 |
+| minus `DS4_CHUNK_AUTO` (DMA + CUM only) | 28.1 | 156 / 434 (back to plain) |
+
+`DS4_CHUNK_AUTO=1` actively hurt (chunks too small for the relay); `DS4_CHUNK_GFX11=0` and
+`DS4_YOCO_FLOW=1` no help; `MAYA_DS4_DSPARK_CUM=0.35` neutral. The dual is VRAM-bandwidth-bound:
+splitting halves each card's expert pool and adds a host hop per boundary, and no chunk/drafter
+knob recovers that. Single 7900 XT stands.
+
 ## Final config (`maya-deepseek-1214-maya-s-hip.json`)
 
 - gpu `[2]` (7900 XT), `--max-context 204800`, `--reserve-mib 512`, `--dspark on`, `--tp 1`,
