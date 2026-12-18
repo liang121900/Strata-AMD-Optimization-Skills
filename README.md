@@ -27,6 +27,7 @@
 |---|---|
 | Understand *why* numbers moved & tune any backend | [docs/strata-general-optimization.md](docs/strata-general-optimization.md) |
 | Pick/build the right engine for my AMD card | [docs/strata-amd-specific.md](docs/strata-amd-specific.md) |
+| Run DeepSeek-V4.1-Flash Maya-S on AMD | [docs/project-maya-amd.md](docs/project-maya-amd.md) |
 | Let an agent operate this box | [skills/strata-amd-serving/SKILL.md](skills/strata-amd-serving/SKILL.md) |
 | Reproduce the benchmarks | [scripts/bench_card.py](scripts/bench_card.py) · [scripts/bench_depth.py](scripts/bench_depth.py) |
 
@@ -36,6 +37,10 @@ engine-pin workaround, and why dual-GPU layer-split loses.
 
 **AMD-specific** covers: the card→engine map, measured results per card, the custom engine build recipe
 (ROCm wheel merge + packaging pitfalls), gfx11/gfx12 knobs, and DFlash2 window caps.
+
+**Project Maya** covers: the DeepSeek-V4.1-Flash-1214 Maya-S build on gfx1100 without system ROCm
+(merged TheRock wheels + rocWMMA headers), the VRAM-reserve tuning win (+80-105% prefill), and why the
+dual-GPU split loses (7800 XT gfx1101 unsupported).
 
 ## 📊 Key results
 
@@ -68,7 +73,8 @@ The engine pin is **global per shape** and the interactive launcher never change
 ├── README.md                  ← you are here
 ├── docs/
 │   ├── strata-general-optimization.md   (backend-agnostic lessons)
-│   └── strata-amd-specific.md           (cards, engines, builds, knobs)
+│   ├── strata-amd-specific.md           (cards, engines, builds, knobs)
+│   └── project-maya-amd.md              (Maya build + tuning on AMD)
 ├── scripts/
 │   ├── launch-qwen4.sh        (pin + launch per card; --tui / stop)
 │   ├── bench_card.py          (prefill/decode bench, fresh prompts)
@@ -76,7 +82,7 @@ The engine pin is **global per shape** and the interactive launcher never change
 │   └── apply-server-tuning.sh (one-time OS tuning: NUMA, swappiness, governor)
 └── skills/strata-amd-serving/
     ├── SKILL.md               (Agent Skills spec — concise rules for agents)
-    └── references/            (the two docs above, bundled for portability)
+    └── references/            (the docs above, bundled for portability)
 ```
 
 ## 🤖 Agent skill
