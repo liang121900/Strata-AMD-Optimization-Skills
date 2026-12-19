@@ -218,3 +218,37 @@ Setup: `--model deepseek-1214-maya-xs --gpus 0,1 --download-model` — 278.1 GB 
 - Config `maya-deepseek-1214-maya-xs-hip.json`: gpu [0,1], ctx 262144, `--reserve-mib 2048`,
   `--tp 1`, `--dspark on`, env `{MAYA_VRAM_RESERVE_SETUP_MB: 2048, DS4_FLOW_COPY_DMA: 1}`.
 - Server verified live: `http://127.0.0.1:8080/v1`, model `deepseek-v4.1-flash-1214`, 256K ctx.
+
+## 11. GPU swap: 7800 XT → RX 9070 XT (gfx1201); DeepSeek Maya-S/XS re-bench (2026-12-19)
+
+Hardware: GPU 0 = 7900 XT (gfx1100, 20 GB), GPU 1 = **9070 XT (gfx1201, 16 GB)**, GPU 2 = 9060 XT
+(gfx1200, 16 GB). Maya's allowlist already covers gfx1201 — no patch needed. Engine rebuilds per
+card set (`--setup` recompiles for the selected GPUs' archs; `--bench` does NOT rebuild).
+
+**Maya-XS (IQ1_S, root disk):**
+
+| Config | Decode | Prompt 2K / 8K |
+|---|---|---|
+| 7800+9060 dual (old, §10) | 28.9 | 134 / 301 |
+| 9070+9060 dual | ❌ broken | — |
+| single 9070 (reserve 512) | 21.0 | 160 / 360 |
+
+**Maya-S (IQ2_XXS, nvme2 `/run/media/xeon-x99/nvme2/Maya-data`):**
+
+| Config | Decode | Prompt 2K / 8K |
+|---|---|---|
+| single 9070 (reserve 3072, no DMA) | 25.6 | 166 / 389 |
+| single 9070 (reserve 512) | — | 42 / 45 ❌ (0 VRAM experts → prompt path stalls) |
+| single 9070 (3072 + DMA, 1 round) | 25.3 | 142 / 347 |
+| **single 7900 (reserve 512 + DMA) ← best** | **31.3** (27.0–31.5) | **212 / 527** |
+
+- **Dual 9070+9060 is broken** with the current engine build: `cublasSgemm (mHC mixes)` fails on
+  CUDA1 in every ordering ([1,2] and [2,1]) and at reserves 512/2048/3072, both models. The old
+  7800+9060 dual worked — regression tied to the gfx1201 build / 9070-as-primary path. Do not use
+  the dual until fixed.
+- **Reserve rule on 16 GB cards**: Maya-S needs reserve 3072 (512 starves VRAM experts → 42 tok/s
+  prompts); Maya-XS tolerates 512. DMA helps on 7900, slightly hurts on 9070.
+- **Single 7900 XT still wins** on both axes vs the 9070 (31.3 vs 25.6 decode; 212/527 vs 166/389).
+  The 9070 swap is a downgrade for DeepSeek — RDNA4 path is experimental and 4 GB smaller.
+- Kept config: `maya-deepseek-1214-maya-s-hip.json` gpu [0], reserve 512 + DMA (matches built
+  gfx1100 engine). Switching cards needs `--setup` re-compile first.
