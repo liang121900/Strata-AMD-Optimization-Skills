@@ -252,3 +252,26 @@ card set (`--setup` recompiles for the selected GPUs' archs; `--bench` does NOT 
   The 9070 swap is a downgrade for DeepSeek — RDNA4 path is experimental and 4 GB smaller.
 - Kept config: `maya-deepseek-1214-maya-s-hip.json` gpu [0], reserve 512 + DMA (matches built
   gfx1100 engine). Switching cards needs `--setup` re-compile first.
+
+## 12. Deep dive: the 9070 XT breaks multi-GPU prefill (2026-12-19)
+
+Symptom on any layout containing the 9070 (gfx1201): chunked prefill dies on a **non-primary**
+device — `cublasSgemm (mHC mixes): status 6` (EXECUTION_FAILED; m=24 T=2048 k=20480) or a hang
+(`reading the prompt: 0 of N`). Short prompts (<~300 tok) work; ≥512 tok fail.
+
+Ruled out (each tested): card order [1,2] vs [2,1]; reserves 512/2048/3072; `DS4_HC_MIX_FUSED=1`
+(moves the failure to the next cublasGemmEx); `DS4_CHUNK=16`, `DS4_BORROW=1`, `DS4_CHUNK_AUTO=1`;
+upgrade v1.2.22 → **v1.2.32** (same failure — its RDNA4/HIP TP=2 prefill fixes #1876/#1900 are
+Mistral-engine); peer access (always host-mapped on HIP).
+
+**Isolation that cracked it:** [0,2] = 7900 XT + 9060 XT **without the 9070 works** — Maya-S
+**28.0 (26.9–32.4) / 151 / 421**. Every layout containing the 9070 fails, on both Maya versions,
+in every order, and in the 3-GPU [0,1,2] layout too (fails on dev=2). Single cards are fine
+(9070: 20.8/148/355; 9060: 22.8/109/213; 7900: 31.3/212/527).
+
+→ **The RX 9070 XT triggers an engine bug in multi-GPU chunked prefill** (non-primary devices' mHC
+cublas GEMM). Avoid any multi-GPU layout that includes the 9070 until fixed upstream; report with
+the repro: status 6, m=24/T=2048/k=20480, any non-primary dev, v1.2.22+v1.2.32, HIP/ROCm merged tree.
+
+Kept: single 7900 XT (best overall: 31.3/212/527), reserve 512 + DMA, engine gfx1100+gfx1201+gfx1200
+build. Server verified live (391 ✓).
