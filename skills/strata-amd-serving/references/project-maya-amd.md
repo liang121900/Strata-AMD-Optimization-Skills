@@ -275,3 +275,27 @@ the repro: status 6, m=24/T=2048/k=20480, any non-primary dev, v1.2.22+v1.2.32, 
 
 Kept: single 7900 XT (best overall: 31.3/212/527), reserve 512 + DMA, engine gfx1100+gfx1201+gfx1200
 build. Server verified live (391 ✓).
+## 13. Inkling 2 Small IQ2_XXS-mix on the RX 9070 XT + RX 9060 XT (Maya v1.2.32)
+
+Inkling 2 Small (594B, 48 layers, 384 experts/8 active) from the 150 GB IQ2_XXS-mix GGUF, `--max-context 153600`, `IK2_KV=fp8`, drafting off. `maya-ik2` reads `--gpus` as a *count*; Maya maps the config's `gpu` list to the device order.
+
+| layout | decode tok/s | prompt 2K | prompt 8K | notes |
+|---|---|---|---|---|
+| RX 9070 XT + RX 9060 XT, hot on (default) | ✗ crash | – | – | `cudaStreamSynchronize(g_s): illegal memory access` in the expert-trading path (`src/ik2/ik2_main.cu:12974`), ~36 s into the first long prompt |
+| RX 9070 XT + RX 9060 XT, **`IK2_HOT=0`** | **2.3** (2.3–2.3) | 113 | 117 | working dual; expert cache 11.3% hit; GPU 1 holds ~1913 experts (13.4 GiB) |
+| same + `IK2_SPLIT_TP=1` | 2.3 | 117 | 121 | no change |
+| same + prompt-lookup drafting | 2.3 | 113 | 117 | no change |
+| RX 9070 XT + RX 9060 XT, `IK2_TWO_GRAPH=0` | ✗ crash | – | – | same illegal access |
+| RX 9070 XT + RX 9060 XT, `IK2_PART=0` | ✗ hang | – | – | prompt read never finished (>600 s watchdog) |
+| RX 9070 XT single | 2.0 | 132 | 136 | |
+| RX 9060 XT single | ~2.0 | 132 | 134 | |
+| **RX 7900 XT single** | **2.6** | **185** | **339** | `--cache-gb 6` needed: the auto tier OOMs the desktop GPU |
+
+Notes:
+- **The dual is only worth ~0.3 tok/s over a single RDNA4 card and loses badly on prefill** (113/117 vs 185/339 on the 7900 XT): the split fetches every expert through host memory (`IK2_SPLIT_FETCH=0: GPU 0 alone`), so adding a second card does not add bandwidth, it adds hops.
+- **The hot-expert path is broken for multi-GPU on this build**: `IK2_HOT` default-on crashes the split path on any card pair; `IK2_HOT=0` is the only working dual mode here. That is why the dual is now 2.3 tok/s where the old RX 7800 XT + RX 9060 XT pair reached 3.86 tok/s on v1.2.22 with hot learning enabled — this is an engine regression, not a hardware limit.
+- On the single 7900 XT the engine auto-plans an 8.4 GiB expert cache and then OOMs (`cudaMalloc … out of memory, ik2_main.cu:611`); `--cache-gb 6` fixes it (the desktop consumes ~2 GB of that card).
+- `maya-ik2` does **not** accept `--reserve-mib` (that flag is maya-ds4's); VRAM headroom on Inkling comes from `--cache-gb` and `IK2_ROOM1_MB`.
+- Inkling's practical ceiling on this box stays ~2.3–2.6 tok/s decode at 150K context with the IQ2_XXS quant; DeepSeek Maya-S on the same 7900 XT is 31.3 tok/s decode / 212 / 527, i.e. an order of magnitude faster.
+
+Kept: the dual works with `IK2_HOT=0` (2.3 / 113 / 117), but the best Inkling setup on this machine is the single 7900 XT at 2.6 / 185 / 339.
