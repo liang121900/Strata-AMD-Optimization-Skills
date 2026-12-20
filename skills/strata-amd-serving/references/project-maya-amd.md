@@ -345,5 +345,10 @@ The destination engine did not reach `ready` within 900 s; `iostat` showed rough
 and 99% utilization. Large-block prefetch reached 155 MB/s, but the pinned loader issues `POSIX_FADV_DONTNEED`,
 so prefetch did not solve it; `IK2_SPLIT_PIN=0` also did not reach readiness within 300 s. The NVMe control with
 the active config reached `ready` in 158 s and returned a fresh 2K request with 32 completion tokens in 29.63 s.
-The original source and the external archive are both retained; do not delete either until a destination request
-succeeds and a storage location is chosen.
+After a machine reboot, both external volumes were initially unmounted. NVMe2 was remounted read/write; the dirty
+NTFS volume was mounted read-only without `force`. The source and destination still contain 13/13 files with no
+missing, extra, or size-mismatched files. A further default destination attempt stalled for 300 s. A diagnostic
+`IK2_KEEP_CACHE=1` build with `IK2_SPLIT_PIN=0` also stalled for 1,200 s; that patch was reverted and the unmodified
+engine rebuilt. The NVMe source control then reached `ready` in 174 s and returned a fresh 3K request with 16
+completion tokens in 27.85 s (`cached_tokens: 0`). The original source and external archive are both retained; do
+not delete either until a destination request succeeds and a storage location is chosen.
