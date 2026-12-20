@@ -299,3 +299,44 @@ Notes:
 - Inkling's practical ceiling on this box stays ~2.3–2.6 tok/s decode at 150K context with the IQ2_XXS quant; DeepSeek Maya-S on the same 7900 XT is 31.3 tok/s decode / 212 / 527, i.e. an order of magnitude faster.
 
 Kept: the dual works with `IK2_HOT=0` (2.3 / 113 / 117), but the best Inkling setup on this machine is the single 7900 XT at 2.6 / 185 / 339.
+
+## 14. DeepSeek Maya-XS 9070 XT + 9060 XT: mixed-architecture ROCm metadata, fixed and validated at 149K (2026-12-20)
+
+**This section supersedes the engine-bug conclusion in §12.** The failure was reproduced with standalone HIP,
+hipBLAS and rocBLAS tests, without Maya or a GGUF shape. The merged `~/src/rocm-maya` tree combines
+`gfx120X` hipBLAS/rocBLAS binaries with Tensile data from different architecture wheels (including `gfx110X`
+fallback metadata). The second device then fails with cuBLAS status 6. This is a runtime-library/data mismatch,
+not a model-specific or card-order bug.
+
+Kept config: `maya-deepseek-1214-maya-xs-rdna4.json` (Maya-XS, GPU list `[1,2]`, context 153600,
+`--mmap-experts on`, `--dspark off`, reserve 2048 MiB). Its `lib_dirs` contain the merged ROCm library directory
+plus `rocm_sysdeps/lib`; its environment pins both Tensile paths to the matching complete `gfx120X` wheel:
+
+- `ROCBLAS_TENSILE_LIBPATH=$HOME/src/venv/lib/python3.14/site-packages/_rocm_sdk_libraries_gfx120X_all/lib/rocblas/library`
+- `HIPBLASLT_TENSILE_LIBPATH=$HOME/src/venv/lib/python3.14/site-packages/_rocm_sdk_libraries_gfx120X_all/lib/hipblaslt/library`
+
+The same result is obtained by putting that complete `gfx120X` library directory first in `lib_dirs`; the
+Tensile overrides are preferable because Maya prepends its configured directories. Do not globally point a
+mixed-card setup at `gfx120X` data: a standalone test showed that it cannot serve the 7900 XT (`gfx1100`).
+Architecture-specific configs are required. `DS4_WARM_CAP_GB=0` remains only a startup workaround, not the fix.
+
+Fresh, tokenizer-sized prompts were used; API prompt counts include 30 chat-template tokens. All requests below
+returned HTTP success, had `cached_tokens: 0`, and completed without a cuBLAS error:
+
+| runtime config | requested prompt | actual/API prompt tokens | completion tokens | wall time |
+|---|---:|---:|---:|---:|
+| `g120` library-first | 2048 | 2048 / 2077 | 16 | 14.97 s |
+| overrides | 2048 | 2047 / 2077 | 16 | 14.45 s |
+| overrides, three fresh requests on one server | 8192 each | 8191–8192 / 8221–8222 | 51, 54, 64 (max 64) | 34.01, 30.90, 31.06 s |
+| `g120` library-first | 131072 | 131072 / 131102 | 16 | 242.94 s |
+| `g120` library-first | 149000 | 149000 / 149030 | 16 | 276.14 s |
+| **persistent overrides config** | 149000 | 149000 / 149030 | 56 (max 64) | 277.65 s |
+
+Thus the requested RX 9070 XT + RX 9060 XT pair now supports a real 128K and 149K-context request, including a
+long generation on the persistent config. The 149K request used 149,030 API prompt tokens plus 56 completion
+tokens, below the 153,600-token limit. These are request wall times, not isolated decode tok/s measurements.
+
+Inkling move status: the external-drive copy is complete (13/13 files, all four GGUF shards, expert-hot bin,
+mmproj and tokenizer files; sizes match), and the Maya/Inkling JSON paths were rewritten. The original source
+was retained. A fresh verification launch is still pending because the engine is spending a long time in NTFS
+`blk_mq_get_tag` disk I/O; do not delete the source until a request from the destination succeeds.
