@@ -331,12 +331,18 @@ returned HTTP success, had `cached_tokens: 0`, and completed without a cuBLAS er
 | `g120` library-first | 131072 | 131072 / 131102 | 16 | 242.94 s |
 | `g120` library-first | 149000 | 149000 / 149030 | 16 | 276.14 s |
 | **persistent overrides config** | 149000 | 149000 / 149030 | 56 (max 64) | 277.65 s |
+| final kept filename, fresh 8K | 8192 | 8192 / 8222 | 16 | 32.27 s |
 
 Thus the requested RX 9070 XT + RX 9060 XT pair now supports a real 128K and 149K-context request, including a
 long generation on the persistent config. The 149K request used 149,030 API prompt tokens plus 56 completion
 tokens, below the 153,600-token limit. These are request wall times, not isolated decode tok/s measurements.
 
 Inkling move status: the external-drive copy is complete (13/13 files, all four GGUF shards, expert-hot bin,
-mmproj and tokenizer files; sizes match), and the Maya/Inkling JSON paths were rewritten. The original source
-was retained. A fresh verification launch is still pending because the engine is spending a long time in NTFS
-`blk_mq_get_tag` disk I/O; do not delete the source until a request from the destination succeeds.
+mmproj and tokenizer files; sizes match). An external-path variant is saved as
+`maya-inkling-2-small-external.json`, but the active config was restored to the known-working NVMe source path.
+The destination engine did not reach `ready` within 900 s; `iostat` showed roughly 40–45 MB/s with 1 KiB reads
+and 99% utilization. Large-block prefetch reached 155 MB/s, but the pinned loader issues `POSIX_FADV_DONTNEED`,
+so prefetch did not solve it; `IK2_SPLIT_PIN=0` also did not reach readiness within 300 s. The NVMe control with
+the active config reached `ready` in 158 s and returned a fresh 2K request with 32 completion tokens in 29.63 s.
+The original source and the external archive are both retained; do not delete either until a destination request
+succeeds and a storage location is chosen.
