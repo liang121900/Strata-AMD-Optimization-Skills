@@ -332,6 +332,7 @@ returned HTTP success, had `cached_tokens: 0`, and completed without a cuBLAS er
 | `g120` library-first | 149000 | 149000 / 149030 | 16 | 276.14 s |
 | **persistent overrides config** | 149000 | 149000 / 149030 | 56 (max 64) | 277.65 s |
 | final kept filename, fresh 8K | 8192 | 8192 / 8222 | 16 | 32.27 s |
+| final kept filename, fresh 2K | 2048 | 2048 / 2078 | 16 | 17.89 s |
 
 Thus the requested RX 9070 XT + RX 9060 XT pair now supports a real 128K and 149K-context request, including a
 long generation on the persistent config. The 149K request used 149,030 API prompt tokens plus 56 completion
