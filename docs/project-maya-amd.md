@@ -345,6 +345,16 @@ The destination engine did not reach `ready` within 900 s; `iostat` showed rough
 and 99% utilization. Large-block prefetch reached 155 MB/s, but the pinned loader issues `POSIX_FADV_DONTNEED`,
 so prefetch did not solve it; `IK2_SPLIT_PIN=0` also did not reach readiness within 300 s. The NVMe control with
 the active config reached `ready` in 158 s and returned a fresh 2K request with 32 completion tokens in 29.63 s.
+Mixed-architecture pair `gpu [0,1]` (7900 XT gfx1100 + 9070 XT gfx1201) works with a **merged Tensile library**
+(`~/src/tensile-mix`, 689 MB: gfx110X wheel copied first, gfx120X added `--ignore-existing`; both override paths
+point there; persists across reboots). **Now the kept config** (`gpu [0,1]`, backup `.bak-dual9000`). Kept-config
+verification, fresh prompts, `cached_tokens: 0`: cold 2K 10.75 s, warm 2K 10.0 s (222.3 tok/s), 8K 17.24/17.26 s
+(489.9 tok/s), decode 25.2–28.0 tok/s — **best of all layouts**, beating single 9070 (11.68/22.23 s, ~20.3 tok/s)
+and dual `[1,2]` (14.5/28.1 s, 21.6–23.8). All-3-GPU `[0,1,2]` started (120 s) and served one cold 2K (16.25 s,
+133.6 tok/s) but the next request died: `CUDA2's part of a run of chunks failed: cublasSgemm (mHC mixes)` → chunk
+run aborted (HTTP 400); the 9060 in the 3-way pipeline is not reliable with this runtime. The old `status 6` lines
+elsewhere in the engine log are from the pre-fix era, not these runs.
+
 Single 9070 XT (`gpu [1]`, same RAM-expert config) vs dual `[1,2]`: single wins prefill — warm 2K 11.68 s
 (190.8 tok/s vs 150), 8K 22.23 s (383.7 tok/s vs 299); decode slightly lower (20.3 vs 21.6–23.8 tok/s). The dual's
 pipeline sync overhead costs more than the second card adds; for prefill-first use the single 9070 is the better
