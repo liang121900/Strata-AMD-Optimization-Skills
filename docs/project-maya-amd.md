@@ -414,6 +414,11 @@ The plain 3-way layer split `[0,1,2]` stays excluded (crash on request 2).
 | RX 7900 XT + RX 9070 XT + RX 9060 XT helper | **31.3** (29.4–31.4) | 214 (208–220) | 587 (586–589) |
 | RX 7900 XT + RX 9070 XT | 28.8 (26.6–29.2) | 235 (232–243) | 577 (577–577) |
 | RX 7900 XT + RX 9060 XT helper (kept) | 27.7 (27.1–27.8) | 192 (180–204) | 526 (518–532) |
+| RX 7900 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` | 27.7 (27.2–27.7) | **302** (298–306) | 504 (502–507) |
+| RX 7900 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` + `DS4_YOCO_CONE=1` (kept) | 27.4 (26.6–27.6) | **317** (316–332) | **552** (543–555) |
+| RX 7900 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` + `--prefill-chunk 4096` | 27.6 (26.9–27.7) | 303 (249–308) | 507 (501–510) |
+| RX 9070 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` + `DS4_YOCO_CONE=1` | 22.8 (22.6–22.9) | 250 (244–254) | 394 (389–400) |
+| RX 9070 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` | 22.3 (22.2–22.8) | 220 (212–226) | 351 (347–355) |
 | single RX 7900 XT | 25.4 (24.5–25.5) | **272** (272–285) | **637** (631–640) |
 | RX 7900 XT + RX 9060 XT | 24.8 (23.4–24.9) | 165 (164–168) | 422 (421–423) |
 | RX 9070 XT + RX 9060 XT helper | 22.6 (22.6–22.9) | 179 (179–186) | 393 (391–393) |
@@ -424,6 +429,12 @@ Bench order differs from the API-request order: single 7900 leads 2K/8K prompt r
 7900+9070+9060-helper leads decode (31.3), and the kept 7900+9060-helper sits mid-pack on prefill (192/526).
 The API-prompt wall times above measure request latency incl. expert-cache effects; bench prompt reads are
 steady-state medians, so the two tables answer different questions — keep both.
+
+Prefill-optimization sweep (≥2 min gaps, Maya bench): within the 9060-helper scope the winner is
+**7900+9060 helper + `DS4_HELPER_PROMPT=1` + `DS4_YOCO_CONE=1`** (317/552, decode 27.4) — adopted as the kept
+config (backup `.bak-nohp`); `--prefill-chunk 4096` adds nothing (303/507). The 9070-layer variants improve 2K
+(179→250) but never reach the 7900 layer's prefill. Kept-config env now: `DS4_HELPER=1`, `DS4_HELPER_GB=auto`,
+`DS4_HELPER_PROMPT=1`, `DS4_YOCO_CONE=1`.
 
 Single 9070 XT (`gpu [1]`, same RAM-expert config) vs dual `[1,2]`: single wins prefill — warm 2K 11.68 s
 (190.8 tok/s vs 150), 8K 22.23 s (383.7 tok/s vs 299); decode slightly lower (20.3 vs 21.6–23.8 tok/s). The dual's
