@@ -387,22 +387,24 @@ decode crown (33–35 tok/s). Plain `[0,2]` is mid-pack. Full steady-state order
 843.7→812.8→887.8 tok/s (R3 9.91 s), decode 24.5→25.2, cache 29→35%, CPU lane 0.2–0.5%. Essentially ties the
 7900+9060-helper on prefill (887.8 vs 876.4) with one card; the helper still wins decode (30.2 vs 25.2).
 
-**Leaderboard (steady-state R3, fresh prompts):**
+**Leaderboard (steady-state R3, fresh prompts; GPU 0 = RX 7900 XT, 1 = RX 9070 XT, 2 = RX 9060 XT):**
 
 | # | Config | 9060 role | 2K tok/s (s) | 8K tok/s (s) | Decode tok/s |
 |---|---|---|---|---|---|
-| 1 | 7900 layer + 9060 helper | expert helper | 424.5 (5.45) | 876.4 (9.93) | 30.2 |
-| 2 | single 7900 | idle | 423.1 (5.56) | 887.8 (9.91) | 25.2 |
-| 3 | 7900+9070 layer + 9060 helper | expert helper | 235.0 (9.33) | 532.6 (15.91) | **34.8** |
-| 4 | `[0,1]` dual | idle | 221.4 (9.39) | 493.4 (16.66) | 26.5 |
-| 5 | 9070 layer + 9060 helper | expert helper | 227.4 (9.14) | 427.7 (19.22) | 26.3 |
-| 6 | `[0,2]` plain | layer GPU | 188.9 (11.00) | 411.3 (19.99) | 25.9 |
-| 7 | single 9070 | idle | 190.8 (10.88) | 383.7 (21.43) | 20.3 |
-| 8 | `[1,2]` plain | layer GPU | ~150 (13.5–14.5) | ~292–300 (27.0–28.1) | 21.6–23.8 |
+| 1 | **RX 7900 XT layer + RX 9060 XT helper — ADOPTED (kept config)** | expert helper | 424.5 (5.45) | 876.4 (9.93) | 30.2 |
+| 2 | single RX 7900 XT | idle | 423.1 (5.56) | 887.8 (9.91) | 25.2 |
+| 3 | RX 7900 XT + RX 9070 XT layer + RX 9060 XT helper | expert helper | 235.0 (9.33) | 532.6 (15.91) | **34.8** |
+| 4 | RX 7900 XT + RX 9070 XT (former kept config) | idle | 221.4 (9.39) | 493.4 (16.66) | 26.5 |
+| 5 | RX 9070 XT layer + RX 9060 XT helper | expert helper | 227.4 (9.14) | 427.7 (19.22) | 26.3 |
+| 6 | RX 7900 XT + RX 9060 XT | layer GPU | 188.9 (11.00) | 411.3 (19.99) | 25.9 |
+| 7 | single RX 9070 XT | idle | 190.8 (10.88) | 383.7 (21.43) | 20.3 |
+| 8 | RX 9070 XT + RX 9060 XT | layer GPU | ~150 (13.5–14.5) | ~292–300 (27.0–28.1) | 21.6–23.8 |
 
-All three 9060-as-expert-helper variants: 7900-layer helper is prefill-best (rows 1), 7900+9070-layer helper is
-decode-best (row 3), 9070-layer helper trails both (row 5). The plain 3-way layer split `[0,1,2]` stays excluded
-(crash on request 2).
+Kept config now = row 1: `gpu [0,2]` visible, engine `--gpus 0`, `DS4_HELPER=1`, `DS4_HELPER_GB=auto`
+(backup `.bak-dual01` = row 4). Kept-config verification after adoption: startup 80 s, 2K cold 15.19 s → warm
+7.52 s, 8K 10.78/10.93 s, fresh prompts `cached_tokens: 0`. All three 9060-as-expert-helper variants: 7900-layer
+helper is prefill-best (row 1), 7900+9070-layer helper is decode-best (row 3), 9070-layer helper trails (row 5).
+The plain 3-way layer split `[0,1,2]` stays excluded (crash on request 2).
 
 Single 9070 XT (`gpu [1]`, same RAM-expert config) vs dual `[1,2]`: single wins prefill — warm 2K 11.68 s
 (190.8 tok/s vs 150), 8K 22.23 s (383.7 tok/s vs 299); decode slightly lower (20.3 vs 21.6–23.8 tok/s). The dual's
