@@ -345,6 +345,11 @@ The destination engine did not reach `ready` within 900 s; `iostat` showed rough
 and 99% utilization. Large-block prefetch reached 155 MB/s, but the pinned loader issues `POSIX_FADV_DONTNEED`,
 so prefetch did not solve it; `IK2_SPLIT_PIN=0` also did not reach readiness within 300 s. The NVMe control with
 the active config reached `ready` in 158 s and returned a fresh 2K request with 32 completion tokens in 29.63 s.
+Single 9070 XT (`gpu [1]`, same RAM-expert config) vs dual `[1,2]`: single wins prefill — warm 2K 11.68 s
+(190.8 tok/s vs 150), 8K 22.23 s (383.7 tok/s vs 299); decode slightly lower (20.3 vs 21.6–23.8 tok/s). The dual's
+pipeline sync overhead costs more than the second card adds; for prefill-first use the single 9070 is the better
+layout.
+
 GPU-utilization balance (dual `[1,2]`, 8K request, rocm-smi sampling): the auto split gives the 9070 XT 20 layers and
 the 9060 XT 21 + head; the slower 9060 bottlenecks (avg use 83% vs 42% on the 9070) and the engine ignores
 `--layer-split` ("it balances its own split", ds4_main.cpp), so layers can't be rebalanced by hand. `DS4_BORROW=1`
