@@ -349,7 +349,8 @@ GPU-utilization balance (dual `[1,2]`, 8K request, rocm-smi sampling): the auto 
 the 9060 XT 21 + head; the slower 9060 bottlenecks (avg use 83% vs 42% on the 9070) and the engine ignores
 `--layer-split` ("it balances its own split", ds4_main.cpp), so layers can't be rebalanced by hand. `DS4_BORROW=1`
 changed nothing (35.03 s, 44%/83% — auto-borrow is already on at cpu_share ≥ 0.4); `--tp 2` was 34.09 s with the same
-skew (38%/75%), within noise. No balance knob beat the kept split; the 9070's idle time is structural wait-at-sync.
+skew (38%/75%), within noise; swapping the order to `gpu [2,1]` moved +head onto the 9070 (its use 90% / 9060 70%)
+but was 35.85 s — no wall-time gain. No balance knob beat the kept split; the 9070's idle time is structural wait-at-sync.
 
 RAM-expert placement (dual `[1,2]`, fresh prompts, `cached_tokens: 0`): the kept config's `--mmap-experts on` keeps the
 94.5 GB of CPU-lane experts on NVMe, so private RAM stays ~24 GB. `--mmap-experts off` with `DS4_WARM_CAP_GB` removed
