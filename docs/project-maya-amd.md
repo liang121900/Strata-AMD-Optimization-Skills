@@ -406,6 +406,25 @@ Kept config now = row 1: `gpu [0,2]` visible, engine `--gpus 0`, `DS4_HELPER=1`,
 helper is prefill-best (row 1), 7900+9070-layer helper is decode-best (row 3), 9070-layer helper trails (row 5).
 The plain 3-way layer split `[0,1,2]` stays excluded (crash on request 2).
 
+**Maya built-in benchmark** (`maya.py --bench --bench-rounds 1`, medians of 3×256-token greedy answers and
+3× 2K/8K prompt reads; ≥2 min quiet gap between configs; GPU 0 = RX 7900 XT, 1 = RX 9070 XT, 2 = RX 9060 XT):
+
+| Config | decode tok/s | 2K prompt tok/s | 8K prompt tok/s |
+|---|---|---|---|
+| RX 7900 XT + RX 9070 XT + RX 9060 XT helper | **31.3** (29.4–31.4) | 214 (208–220) | 587 (586–589) |
+| RX 7900 XT + RX 9070 XT | 28.8 (26.6–29.2) | 235 (232–243) | 577 (577–577) |
+| RX 7900 XT + RX 9060 XT helper (kept) | 27.7 (27.1–27.8) | 192 (180–204) | 526 (518–532) |
+| single RX 7900 XT | 25.4 (24.5–25.5) | **272** (272–285) | **637** (631–640) |
+| RX 7900 XT + RX 9060 XT | 24.8 (23.4–24.9) | 165 (164–168) | 422 (421–423) |
+| RX 9070 XT + RX 9060 XT helper | 22.6 (22.6–22.9) | 179 (179–186) | 393 (391–393) |
+| single RX 9070 XT | 20.5 (20.3–20.6) | 192 (190–195) | 393 (392–393) |
+| RX 9070 XT + RX 9060 XT | — refused: `chunk run aborted` (9060 cublas crash, reproducible under bench) | — | — |
+
+Bench order differs from the API-request order: single 7900 leads 2K/8K prompt reads (637 vs 526–587), the
+7900+9070+9060-helper leads decode (31.3), and the kept 7900+9060-helper sits mid-pack on prefill (192/526).
+The API-prompt wall times above measure request latency incl. expert-cache effects; bench prompt reads are
+steady-state medians, so the two tables answer different questions — keep both.
+
 Single 9070 XT (`gpu [1]`, same RAM-expert config) vs dual `[1,2]`: single wins prefill — warm 2K 11.68 s
 (190.8 tok/s vs 150), 8K 22.23 s (383.7 tok/s vs 299); decode slightly lower (20.3 vs 21.6–23.8 tok/s). The dual's
 pipeline sync overhead costs more than the second card adds; for prefill-first use the single 9070 is the better
