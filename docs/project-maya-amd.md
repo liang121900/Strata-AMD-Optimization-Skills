@@ -419,6 +419,12 @@ The plain 3-way layer split `[0,1,2]` stays excluded (crash on request 2).
 | RX 7900 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` + `--prefill-chunk 4096` | 27.6 (26.9–27.7) | 303 (249–308) | 507 (501–510) |
 | RX 9070 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` + `DS4_YOCO_CONE=1` | 22.8 (22.6–22.9) | 250 (244–254) | 394 (389–400) |
 | RX 9070 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` | 22.3 (22.2–22.8) | 220 (212–226) | 351 (347–355) |
+| RX 9070 XT + RX 7900 XT (9070 first) | 29.0 (26.8–29.1) | 245 (244–254) | 469 (469–471) |
+| RX 7900 XT + RX 9070 XT (7900 first) | 28.8 (26.6–29.2) | 235 (232–243) | 577 (577–577) |
+
+7900+9070 dual order: 7900-first wins 8K (577 vs 469), 9070-first wins 2K (245 vs 235); `DS4_YOCO_CONE=1`
+changes neither order materially (248/472 and 233/572). The dual never beats the kept 7900+9060-helper+
+HP+YOCO on 2K (317) and matches it at 8K (552 vs 572–577) — kept config stands.
 | single RX 7900 XT | 25.4 (24.5–25.5) | **272** (272–285) | **637** (631–640) |
 | RX 7900 XT + RX 9060 XT | 24.8 (23.4–24.9) | 165 (164–168) | 422 (421–423) |
 | RX 9070 XT + RX 9060 XT helper | 22.6 (22.6–22.9) | 179 (179–186) | 393 (391–393) |
