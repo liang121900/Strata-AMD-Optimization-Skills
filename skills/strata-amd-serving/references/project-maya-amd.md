@@ -369,6 +369,20 @@ Decode climbs 25→34.8 tok/s and cache hit 67→90.6% as the pool fills; by rou
 (2K 10.0 s / 8K 17.24 s, decode 25–28) on both. 9060 sits near idle during prefill (1–7% avg) — it earns its
 keep on decode. Startup 140 s vs 105 s. Kept config still the no-helper `[0,1]` until this is adopted.
 
+More helper/plain variants, 3 rounds each (fresh prompts, `cached_tokens: 0`; helper = visible index, `--gpus`
+uses visible indices — physical ids in `DS4_HELPER` are rejected as out of range):
+
+| Config | 2K R1→R3 (tok/s) | 8K R1→R3 (tok/s) | Decode R1→R3 | Cache R3 |
+|---|---|---|---|---|
+| **7900 layer + 9060 helper** | 170.6→306.1→**424.5** (5.45 s) | 440.6→811.4→**876.4** (9.93 s) | 27.4→28.9→30.2 | 61.3% |
+| 9070 layer + 9060 helper | 109.3→194.0→227.4 | 359.3→379.9→427.7 | 25.8→26.2→26.3 | 38.7% |
+| 7900+9060 plain `[0,2]` | 154.1→169.0→188.9 | 365.5→363.5→411.3 | 21.7→24.0→25.9 | 79.1% |
+
+**7900-layer + 9060-helper is the prefill champion** (8K 9.93 s, 876 tok/s — ~1.7× the `[0,1]` dual and ~1.6×
+the 7900+9070-helper); its 20 GB VRAM holds more experts locally so less streams. The 7900+9070-helper keeps the
+decode crown (33–35 tok/s). Plain `[0,2]` is mid-pack. Full steady-state order by prefill: 7900+9060-helper >
+7900+9070-helper > `[0,1]` dual ≈ 9070+9060-helper > `[0,2]` > single 9070 > `[1,2]`.
+
 Single 9070 XT (`gpu [1]`, same RAM-expert config) vs dual `[1,2]`: single wins prefill — warm 2K 11.68 s
 (190.8 tok/s vs 150), 8K 22.23 s (383.7 tok/s vs 299); decode slightly lower (20.3 vs 21.6–23.8 tok/s). The dual's
 pipeline sync overhead costs more than the second card adds; for prefill-first use the single 9070 is the better
