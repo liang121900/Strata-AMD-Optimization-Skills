@@ -355,6 +355,20 @@ and dual `[1,2]` (14.5/28.1 s, 21.6–23.8). All-3-GPU `[0,1,2]` started (120 s)
 run aborted (HTTP 400); the 9060 in the 3-way pipeline is not reliable with this runtime. The old `status 6` lines
 elsewhere in the engine log are from the pre-fix era, not these runs.
 
+**9060 XT as a dedicated expert-decode helper works** (`DS4_HELPER=2` + `DS4_HELPER_GB=auto`, config `gpu
+[0,1,2]` visible with engine `--gpus 0,1`; the helper must be a *visible* device outside `--gpus` — with `gpu
+[0,1]` alone the engine rejects `DS4_HELPER=2` as out of range). Helper holds 2100 experts / 14.9 GB = 51.4% of
+the routing the layer devices' VRAM leaves over. Three detailed rounds (fresh prompts, `cached_tokens: 0`):
+
+| request | R1 wall (decode, cache) | R2 | R3 |
+|---|---|---|---|
+| 2K | 17.72 s (25.0, 67.0%) | 12.09 s (28.8, 80.4%) | 9.33 s (33.3, 88.9%) |
+| 8K | 19.78 s (27.3, 75.9%) | 19.41 s (31.2, 85.3%) | 15.91 s (34.8, 90.6%) |
+
+Decode climbs 25→34.8 tok/s and cache hit 67→90.6% as the pool fills; by round 3 it beats the no-helper dual
+(2K 10.0 s / 8K 17.24 s, decode 25–28) on both. 9060 sits near idle during prefill (1–7% avg) — it earns its
+keep on decode. Startup 140 s vs 105 s. Kept config still the no-helper `[0,1]` until this is adopted.
+
 Single 9070 XT (`gpu [1]`, same RAM-expert config) vs dual `[1,2]`: single wins prefill — warm 2K 11.68 s
 (190.8 tok/s vs 150), 8K 22.23 s (383.7 tok/s vs 299); decode slightly lower (20.3 vs 21.6–23.8 tok/s). The dual's
 pipeline sync overhead costs more than the second card adds; for prefill-first use the single 9070 is the better
