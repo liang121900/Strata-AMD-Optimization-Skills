@@ -383,6 +383,23 @@ the 7900+9070-helper); its 20 GB VRAM holds more experts locally so less streams
 decode crown (33–35 tok/s). Plain `[0,2]` is mid-pack. Full steady-state order by prefill: 7900+9060-helper >
 7900+9070-helper > `[0,1]` dual ≈ 9070+9060-helper > `[0,2]` > single 9070 > `[1,2]`.
 
+**Single 7900 XT alone** (RAM-expert config, 3 rounds): 2K 110.6→315.4→423.1 tok/s (R3 5.56 s), 8K
+843.7→812.8→887.8 tok/s (R3 9.91 s), decode 24.5→25.2, cache 29→35%, CPU lane 0.2–0.5%. Essentially ties the
+7900+9060-helper on prefill (887.8 vs 876.4) with one card; the helper still wins decode (30.2 vs 25.2).
+
+**Leaderboard (steady-state R3, fresh prompts):**
+
+| # | Config | 2K tok/s (s) | 8K tok/s (s) | Decode tok/s |
+|---|---|---|---|---|
+| 1 | 7900+9060-helper | 424.5 (5.45) | **876.4 (9.93)** | 30.2 |
+| 2 | single 7900 | 423.1 (5.56) | 887.8 (9.91) | 25.2 |
+| 3 | 7900+9070-helper | 235.0 (9.33) | 532.6 (15.91) | **34.8** |
+| 4 | `[0,1]` dual | 221.4 (9.39) | 493.4 (16.66) | 26.5 |
+| 5 | 9070+9060-helper | 227.4 (9.14) | 427.7 (19.22) | 26.3 |
+| 6 | `[0,2]` plain | 188.9 (11.00) | 411.3 (19.99) | 25.9 |
+| 7 | single 9070 | 190.8 (10.88) | 383.7 (21.43) | 20.3 |
+| 8 | `[1,2]` plain | ~150 (13.5–14.5) | ~292–300 (27.0–28.1) | 21.6–23.8 |
+
 Single 9070 XT (`gpu [1]`, same RAM-expert config) vs dual `[1,2]`: single wins prefill — warm 2K 11.68 s
 (190.8 tok/s vs 150), 8K 22.23 s (383.7 tok/s vs 299); decode slightly lower (20.3 vs 21.6–23.8 tok/s). The dual's
 pipeline sync overhead costs more than the second card adds; for prefill-first use the single 9070 is the better
