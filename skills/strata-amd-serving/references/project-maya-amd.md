@@ -345,6 +345,12 @@ The destination engine did not reach `ready` within 900 s; `iostat` showed rough
 and 99% utilization. Large-block prefetch reached 155 MB/s, but the pinned loader issues `POSIX_FADV_DONTNEED`,
 so prefetch did not solve it; `IK2_SPLIT_PIN=0` also did not reach readiness within 300 s. The NVMe control with
 the active config reached `ready` in 158 s and returned a fresh 2K request with 32 completion tokens in 29.63 s.
+GPU-utilization balance (dual `[1,2]`, 8K request, rocm-smi sampling): the auto split gives the 9070 XT 20 layers and
+the 9060 XT 21 + head; the slower 9060 bottlenecks (avg use 83% vs 42% on the 9070) and the engine ignores
+`--layer-split` ("it balances its own split", ds4_main.cpp), so layers can't be rebalanced by hand. `DS4_BORROW=1`
+changed nothing (35.03 s, 44%/83% — auto-borrow is already on at cpu_share ≥ 0.4); `--tp 2` was 34.09 s with the same
+skew (38%/75%), within noise. No balance knob beat the kept split; the 9070's idle time is structural wait-at-sync.
+
 RAM-expert placement (dual `[1,2]`, fresh prompts, `cached_tokens: 0`): the kept config's `--mmap-experts on` keeps the
 94.5 GB of CPU-lane experts on NVMe, so private RAM stays ~24 GB. `--mmap-experts off` with `DS4_WARM_CAP_GB` removed
 copies all 13,231 experts into RAM in ~30 s (startup 110–195 s) and is now the kept setting: decode rises from
