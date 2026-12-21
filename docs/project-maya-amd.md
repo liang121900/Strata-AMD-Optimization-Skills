@@ -416,6 +416,7 @@ The plain 3-way layer split `[0,1,2]` stays excluded (crash on request 2).
 | RX 7900 XT + RX 9060 XT helper (kept) | 27.7 (27.1–27.8) | 192 (180–204) | 526 (518–532) |
 | RX 7900 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` | 27.7 (27.2–27.7) | **302** (298–306) | 504 (502–507) |
 | RX 7900 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` + `DS4_YOCO_CONE=1` (kept) | 27.4 (26.6–27.6) | **317** (316–332) | **552** (543–555) |
+| kept config on Maya v1.2.35 (2 runs, 2-min gap) | 27.4–27.5 | **325** (325–341) | 554–557 |
 | RX 7900 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` + `--prefill-chunk 4096` | 27.6 (26.9–27.7) | 303 (249–308) | 507 (501–510) |
 | RX 9070 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` + `DS4_YOCO_CONE=1` | 22.8 (22.6–22.9) | 250 (244–254) | 394 (389–400) |
 | RX 9070 XT + RX 9060 XT helper + `DS4_HELPER_PROMPT=1` | 22.3 (22.2–22.8) | 220 (212–226) | 351 (347–355) |
