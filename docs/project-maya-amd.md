@@ -345,6 +345,16 @@ The destination engine did not reach `ready` within 900 s; `iostat` showed rough
 and 99% utilization. Large-block prefetch reached 155 MB/s, but the pinned loader issues `POSIX_FADV_DONTNEED`,
 so prefetch did not solve it; `IK2_SPLIT_PIN=0` also did not reach readiness within 300 s. The NVMe control with
 the active config reached `ready` in 158 s and returned a fresh 2K request with 32 completion tokens in 29.63 s.
+RAM-expert placement (dual `[1,2]`, fresh prompts, `cached_tokens: 0`): the kept config's `--mmap-experts on` keeps the
+94.5 GB of CPU-lane experts on NVMe, so private RAM stays ~24 GB. `--mmap-experts off` with `DS4_WARM_CAP_GB` removed
+copies all 13,231 experts into RAM in ~30 s (startup 110–195 s) and is now the kept setting: decode rises from
+14–16 to 21.6–23.8 tok/s, warm 2K prefill 118→150 tok/s (14.5 s), 8K 291→299 tok/s (28.1 s); the first request after
+startup is slower (~60 tok/s at 2K) while NUMA pages settle. Fine-tune sweep vs control (cold 2K / warm 2K / 8K):
+control 27.0 / 14.5 / 28.1 s; `DS4_INDEX_TC=1` 26.7 / 17.6 / 28.2; `DS4_REQUIRE_ALL_RAM=1` 20.9 / 17.7 / 30.4;
+`DS4_YOCO_CONE=1` 19.1 / 17.9 / 31.1 — none beat control, so no extra env is kept. `--mmap-experts off` with
+`DS4_WARM_CAP_GB=0` still leaves experts in place (no RAM copy) and was not faster. v1.2.34/v1.2.35 release notes and
+`docs/FLAGS.md` checked: no DS4 blocker for this setup.
+
 After a machine reboot, both external volumes were initially unmounted. NVMe2 was remounted read/write; the dirty
 NTFS volume was mounted read-only without `force`. The source and destination still contain 13/13 files with no
 missing, extra, or size-mismatched files. A further default destination attempt stalled for 300 s. A diagnostic
